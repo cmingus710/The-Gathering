@@ -1,7 +1,7 @@
 "use client";
 
 import { AtSign, CircleAlert, EyeOff, Globe, Lock, Send, ShieldCheck, UserRound, Users } from "lucide-react";
-import { useActionState, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { prayerMentionCheckAction, type MentionCheck } from "@/app/(app)/(member)/mention-actions";
 import { CommunityText } from "@/components/community/community-text";
 import { MentionTextarea } from "@/components/mentions/mention-textarea";
@@ -64,11 +64,7 @@ export function RequestComposer({ action, groups, initial }: { action: Action; g
   const [groupId, setGroupId] = useState(v?.groupId ?? initial?.groupId ?? groups[0]?.id ?? "");
   const [anonymous, setAnonymous] = useState(initial?.anonymous ?? false);
   const [commentsEnabled, setCommentsEnabled] = useState(initial?.commentsEnabled ?? true);
-  const [confirmed, setConfirmed] = useState("");
   const [clientKey] = useState(() => crypto.randomUUID());
-  const formRef = useRef<HTMLFormElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const dialogTitle = useId();
   const fe = state.fieldErrors ?? {};
   const groupName = groups.find((g) => g.id === groupId)?.name ?? null;
   const target = { audience, groupId: audience === "group" ? groupId : null };
@@ -115,26 +111,14 @@ export function RequestComposer({ action, groups, initial }: { action: Action; g
       problemRef.current?.focus();
       return;
     }
-    if (needsConfirm && confirmed !== audience) {
-      e.preventDefault();
-      dialogRef.current?.showModal();
-    }
-  }
-
-  function confirm() {
-    setConfirmed(audience);
-    dialogRef.current?.close();
-    // Let the hidden field update before submitting.
-    window.setTimeout(() => formRef.current?.requestSubmit(), 0);
   }
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-      <form ref={formRef} action={formAction} onSubmit={onSubmit} className="space-y-6">
+      <form action={formAction} onSubmit={onSubmit} className="space-y-6">
         <FormMessage state={state} />
         {initial ? <input type="hidden" name="requestId" value={initial.id} /> : null}
         <input type="hidden" name="clientKey" value={clientKey} />
-        <input type="hidden" name="confirm" value={confirmed === audience ? audience : ""} />
 
         <TextField label="Title" name="title" required minLength={3} maxLength={PRAYER_LIMITS.title} value={title} onChange={(e) => setTitle(e.target.value)} error={fe.title} hint="A few words. Avoid names or details you haven't been given permission to share." />
         <div className="space-y-1.5">
@@ -286,22 +270,6 @@ export function RequestComposer({ action, groups, initial }: { action: Action; g
         </div>
       </aside>
 
-      <dialog ref={dialogRef} aria-labelledby={dialogTitle} className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-card border border-border bg-surface p-6 text-text shadow-(--elev-lift) backdrop:bg-black/50">
-        <h2 id={dialogTitle} className="font-display text-xl font-semibold">
-          Share with {audience === "group" ? (groupName ?? "your group") : AUDIENCE_LABEL[audience].toLowerCase()}?
-        </h2>
-        <p className="mt-2 text-text-secondary">{audienceDescription(audience, groupName)}</p>
-        {anonymous ? <p className="mt-2 text-text-secondary">Your name will be hidden from readers.</p> : <p className="mt-2 text-text-secondary">Your name will be shown.</p>}
-        <p className="mt-2 text-meta text-text-secondary">It won&apos;t be posted anywhere else. You can narrow the audience, archive, or delete it later.</p>
-        <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={() => dialogRef.current?.close()} autoFocus>
-            Go back
-          </Button>
-          <Button size="sm" onClick={confirm}>
-            Yes, share it
-          </Button>
-        </div>
-      </dialog>
     </div>
   );
 }

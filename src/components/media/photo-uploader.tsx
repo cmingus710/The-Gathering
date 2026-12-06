@@ -34,9 +34,10 @@ type Row = {
 
 /**
  * Members add photos to an album: choose, describe (caption and a short
- * description for people using screen readers), then upload. Each photo goes straight from the device to restricted storage,
- * is cleaned of location and camera data on the server, and waits for a
- * moderator. Uploads can be cancelled and retried without duplicates.
+ * description for people using screen readers), then upload. Each photo goes
+ * straight from the device to restricted storage, is cleaned of location and
+ * camera data on the server, and is published in the album at once. Uploads
+ * can be cancelled and retried without duplicates.
  */
 export function PhotoUploader({ albumId, fileMb, batchMax }: { albumId: string; fileMb: number; batchMax: number }) {
   const [rows, setRows] = useState<Row[]>([]);
@@ -108,7 +109,7 @@ export function PhotoUploader({ albumId, fileMb, batchMax }: { albumId: string; 
       handles.current.delete(row.key);
     }
     update(row.key, { state: "processing", sent: row.file.size });
-    const done = await processPhoto(begun.id, row.caption, row.alt);
+    const done = await processPhoto(albumId, begun.id, row.caption, row.alt);
     if (!done.ok) {
       update(row.key, { state: "failed", message: done.message, resumable: false });
       return false;
@@ -126,7 +127,7 @@ export function PhotoUploader({ albumId, fileMb, batchMax }: { albumId: string; 
     for (const r of list) if (await run(r)) ok += 1;
     setBusy(false);
     if (ok) {
-      setNotice(`${ok} ${ok === 1 ? "photo is" : "photos are"} waiting for a moderator. You'll get a notification when they're reviewed.`);
+      setNotice(`${ok} ${ok === 1 ? "photo is" : "photos are"} now in the album.`);
       router.refresh();
     }
   }
@@ -166,7 +167,7 @@ export function PhotoUploader({ albumId, fileMb, batchMax }: { albumId: string; 
         />
         <p id={`${id}-help`} className="mt-1.5 text-meta text-text-secondary">
           JPEG, PNG, WebP, or iPhone (HEIC) photos up to {fileMb} MB, {batchMax} at a time. Each photo is shared whole unless you crop it. Location and camera
-          details are removed. A moderator reviews every photo before others can see it.
+          details are removed. Photos appear in the album as soon as they finish uploading.
         </p>
       </div>
 
@@ -255,7 +256,7 @@ export function PhotoUploader({ albumId, fileMb, batchMax }: { albumId: string; 
                     <p className="text-[0.8125rem] text-text-secondary">{r.state === "processing" ? "Removing location data and preparing the photo…" : `${pct}% uploaded`}</p>
                   </div>
                 ) : null}
-                {r.state === "done" ? <p className="mt-1 text-meta text-text-secondary">Waiting for a moderator.</p> : null}
+                {r.state === "done" ? <p className="mt-1 text-meta text-success">In the album.</p> : null}
                 {r.note ? <p className="mt-1 text-meta text-text-secondary">{r.note}</p> : null}
                 {r.message ? <p className={r.state === "failed" ? "mt-1 text-meta text-danger" : "mt-1 text-meta text-text-secondary"}>{r.message}</p> : null}
               </li>

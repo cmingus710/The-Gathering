@@ -44,7 +44,7 @@ const requestSchema = z.object({
   audience: z.enum(AUDIENCES, { message: "Choose who can see your request." }),
 });
 
-/** Create or edit. `confirm` must name the audience when sharing or widening. */
+/** Create or edit. Sharing or widening the audience needs no extra confirmation. */
 export async function saveRequestAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const id = uuid.safeParse(formData.get("requestId")).data ?? null;
   await requireApprovedMember(id ? `/prayer/${id}` : "/prayer/new");
@@ -74,7 +74,7 @@ export async function saveRequestAction(_prev: FormState, formData: FormData): P
     p_group: groupId,
     p_anonymous: formData.get("anonymous") === "on",
     p_comments_enabled: formData.get("commentsEnabled") === "on",
-    p_confirm: String(formData.get("confirm") ?? "") || null,
+    p_confirm: parsed.data.audience,
     p_client_key: uuid.safeParse(formData.get("clientKey")).data ?? null,
   });
   if (error) return errorState(dbErrorMessage(error, "Your request couldn't be saved. Your text is still here; please try again."), { values });

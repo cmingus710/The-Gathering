@@ -23,23 +23,22 @@ A cover is album metadata, not a gallery item: it never appears in the album and
 
 ## Videos in albums
 
-Gallery moderators add videos under **Add a video** on the album's admin page: a ready library video (YouTube, Vimeo, or uploaded MP4) or a pasted YouTube/Vimeo link (the existing library record is reused). Each video waits under **Waiting for review** and is approved with the same people-under-18 review and youth photo-consent guard as photos. Members see videos with a Play button and **All / Photos / Videos** filters, and can **Report or ask to remove** under each one. Members can't add videos; their photo uploads are unchanged. See [videos-guide.md](videos-guide.md).
+Gallery moderators add videos under **Add a video** on the album's admin page: a ready library video (YouTube, Vimeo, or uploaded MP4) or a pasted YouTube/Vimeo link (the existing library record is reused). The video is published in the album at once. Members see videos with a Play button and **All / Photos / Videos** filters, and can **Report or ask to remove** under each one. Members can't add videos; their photo uploads are unchanged. See [videos-guide.md](videos-guide.md).
 
 ## Member uploads
 
-1. The member chooses photos (JPEG, PNG, WebP, or iPhone HEIC; default limits: 20 MB each, 20 per batch, 60 per day, 100 waiting), adds an optional caption and description, and **confirms they have permission** to share them.
+1. The member chooses photos (JPEG, PNG, WebP, or iPhone HEIC; default limits: 20 MB each, 20 per batch, 60 per day) and adds an optional caption and description. Nothing has to be confirmed.
 2. Each original goes straight from the device to the private **quarantine** bucket (`media-uploads`), with progress, cancel, and retry (retrying never duplicates).
-3. The server decodes it (HEIC included), applies orientation, converts to sRGB, **removes all metadata including GPS location**, re-encodes review copies, and **deletes the original**. Identical photos in the same album are refused.
-4. The photo waits as **pending**. Only the uploader and moderators can see it.
+3. The server decodes it (HEIC included), applies orientation, converts to sRGB, **removes all metadata including GPS location**, re-encodes the published copies into the album's location in the private `media` bucket, and **deletes the original**. Identical photos in the same album are refused.
+4. The photo appears in the album at once for everyone who can see the album. There is no review queue.
 
-## Review
+## Moderation
 
-The moderation queue (`/admin/gallery/<album>`) shows pending photos with caption, uploader, and description. For each:
+Moderators manage published photos on `/admin/gallery/<album>`:
 
-- **Children:** set **Minors in photo** to *none* or *permission confirmed*. A photo marked *unsure* can't be approved. The app does no facial recognition or automatic detection; this is the moderator's judgment.
-- **Approve:** the photo is re-encoded again into the private `media` bucket and appears in the album. The uploader gets a notice; album viewers get one grouped notice (at most every 6 hours, after a 10-minute settle).
-- **Reject** or **hide** (with an optional note for the uploader), **unhide**, or **remove** (deletes its files).
+- **Hide** (with an optional note for the uploader), **unhide**, or **remove** (deletes its files).
 - Reorder photos and choose the album cover.
+- Photos uploaded before photos started publishing on upload may still be listed under **Waiting for review**; approve or reject them there.
 
 ## Reports and removal requests
 

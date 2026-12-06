@@ -199,7 +199,7 @@ describeDb("Learn & Play activities", () => {
       expect((a.draft as Json).scripture_refs).toEqual(["Genesis 6:9-22", "Genesis 9:13"]);
     });
 
-    it("records artwork rights, stores it only at a reserved path, and needs a description to publish", async () => {
+    it("records artwork rights, stores it only at a reserved path, and publishes in one click", async () => {
       await fails(as(editor), "youth_admin_activity_asset_begin", [open, j({ source_kind: "original" })], /Confirm/);
       await fails(as(editor), "youth_admin_activity_asset_begin", [open, j({ source_kind: "licensed", rights_confirmed: true })], /artist or source/);
       await fails(as(editor), "youth_admin_activity_asset_begin", [open, j({ source_kind: "licensed", source_credit: "Synthetic Studio", source_url: "http://x.test", rights_confirmed: true })], /https/);
@@ -221,10 +221,9 @@ describeDb("Learn & Play activities", () => {
       await rpc(as(editor), "youth_admin_activity_asset_finish", [begun.id, j({ width: 800, height: 600, bytes: 52000 })]);
       expect(await canWrite(editor, path)).toBe(false); // active artwork can't be overwritten or deleted directly
       await rpc(as(editor), "youth_admin_activity_save", [open, j(content({ cover_asset_id: begun.id }))]);
-      await fails(as(editor), "youth_admin_activity_status", [open, "publish", "yes"], /Type "publish"/);
-      await fails(as(editor), "youth_admin_activity_status", [open, "publish", "publish"], /Describe the cover/);
       await rpc(as(editor), "youth_admin_activity_save", [open, j(content({ cover_asset_id: begun.id, cover_alt: "Animals walking two by two into a wooden ark" }))]);
-      const done = await publish(open);
+      // One click: no typed confirmation.
+      const done = await rpc<Json>(as(editor), "youth_admin_activity_status", [open, "publish", null]);
       expect(done.status).toBe("published");
       openV1 = done.published_version_id as string;
       const log = await db.raw<{ details: Json }>("select details from public.audit_log where target_id = $1 and action = 'youth.activity_published'", [open]);

@@ -35,7 +35,7 @@ export default async function CommunityPage({ searchParams }: PageProps<"/commun
     requireApprovedMember("/community"),
     tryCommunityRpc<Category[]>("community_categories"),
     tryCommunityRpc<{ mine: GroupCard[] }>("community_groups"),
-    tryCommunityRpc<{ acked: boolean; posting_restricted: boolean }>("community_guidelines"),
+    tryCommunityRpc<{ posting_restricted: boolean }>("community_guidelines"),
     communityRpc<FeedPage>("community_feed", { p_category: category, p_group: group, p_cursor_at: null, p_cursor_id: null, p_limit: 10 }).catch((e: { code?: string }) => {
       failure.message = e?.code === "42501" ? "Only members of that group can read its posts." : e?.code === "P0002" ? "That category wasn't found." : "The community couldn't be loaded right now.";
       return null;
@@ -48,7 +48,7 @@ export default async function CommunityPage({ searchParams }: PageProps<"/commun
     ...(categories ?? []).map((c) => ({ kind: "category" as const, id: c.id, name: c.name })),
     ...myGroups.filter((g) => g.status === "active").map((g) => ({ kind: "group" as const, id: g.id, name: g.name })),
   ];
-  const canPost = !!guidelines?.acked && !guidelines.posting_restricted && places.length > 0;
+  const canPost = !guidelines?.posting_restricted && places.length > 0;
   const here = category ? `/community?category=${category}` : group ? `/community?group=${group}` : "/community";
   const placeKey = category ? `category:${category}` : group && places.some((p) => p.id === group) ? `group:${group}` : null;
   const filters = [
@@ -85,12 +85,6 @@ export default async function CommunityPage({ searchParams }: PageProps<"/commun
       <div className="mt-4 space-y-4">
         {sp.deleted ? <Alert tone="success" title="Your post was deleted." /> : null}
         {posted ? <Alert tone="success" title="Your post is shared." /> : null}
-        {guidelines && !guidelines.acked ? (
-          <Alert tone="info" title="Before you post">
-            Please read the <Link href="/community/guidelines" className="font-semibold text-primary underline">community guidelines</Link>. You can read posts now and share once
-            you&apos;ve accepted them.
-          </Alert>
-        ) : null}
         {guidelines?.posting_restricted ? (
           <Alert tone="warning" title="Your posting is paused">
             A moderator has paused your community posting. You can still read posts. <Link href="/community/guidelines" className="font-semibold text-primary underline">Details</Link>

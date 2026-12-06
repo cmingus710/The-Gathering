@@ -123,7 +123,7 @@ export default async function EditActivityPage({ params, searchParams }: PagePro
                 )
               ) : null}
               {a.draft ? (
-                <ActivityStatusForm activityId={a.id} action="publish" submit={`Publish version ${a.draft.version}`} confirmWord="publish" variant="primary">
+                <ActivityStatusForm activityId={a.id} action="publish" submit={`Publish version ${a.draft.version}`} variant="primary">
                   <p className="text-meta text-text-secondary">
                     {a.published
                       ? `Replaces version ${a.published.version} for members. ${a.progress_on_published ? `${a.progress_on_published} ${a.progress_on_published === 1 ? "child has" : "children have"} progress on version ${a.published.version}: it's kept with that version, and they start the new one fresh.` : ""}`

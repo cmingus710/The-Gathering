@@ -1,7 +1,7 @@
 import { FileText, Film, Image as ImageIcon, MonitorPlay, Music, Subtitles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AssetStatusBadge, RightsBadge } from "@/components/media/badges";
+import { AssetStatusBadge } from "@/components/media/badges";
 import { UploadPanel } from "@/components/media/upload-panel";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -206,7 +206,6 @@ export default async function MediaLibraryPage({ searchParams }: PageProps<"/adm
                   </span>
                   <span className="flex flex-wrap gap-1.5">
                     <AssetStatusBadge status={a.status} />
-                    {a.kind !== "external_video" && a.kind !== "image" ? <RightsBadge rights={a.rights} confirmed={!!a.rights_confirmed_at} /> : null}
                     {a.public_ok ? <Badge tone="info">Approved for public use</Badge> : null}
                     <VideoReachBadge a={a} />
                   </span>

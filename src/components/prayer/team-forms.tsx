@@ -129,10 +129,9 @@ export function OpportunityForm({ careId, groups, consent, initial }: { careId: 
   );
 }
 
-/** Exactly what each audience will see, and an explicit confirmation to publish. */
+/** Exactly what each audience will see, and a one-click publish. */
 export function PublishPreview({ careId, opportunityId, preview, startsLabel }: { careId: string; opportunityId: string; preview: OpportunityPreview; startsLabel: string }) {
   const [state, action] = useActionState(opportunityPublishAction, initialFormState);
-  const [confirm, setConfirm] = useState(false);
   return (
     <div className="space-y-4">
       <h4 className="flex items-center gap-2 font-semibold">
@@ -163,7 +162,6 @@ export function PublishPreview({ careId, opportunityId, preview, startsLabel }: 
           <FormMessage state={state} />
           <input type="hidden" name="careId" value={careId} />
           <input type="hidden" name="opportunityId" value={opportunityId} />
-          <CheckboxField label="I've checked what will be shared" name="confirm" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
           <SubmitButton size="sm" pendingText="Publishing…" icon={<Send className="size-4" aria-hidden="true" />}>
             Publish to volunteers
           </SubmitButton>

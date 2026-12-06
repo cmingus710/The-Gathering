@@ -39,7 +39,7 @@ const SAVED: Record<string, string> = {
   remove: "Photo removed and its files deleted.",
   cover: "Cover photo set.",
   order: "Order saved.",
-  video_added: "Video added. Review it under “Waiting for review” to publish it in the album.",
+  video_added: "Video added and published in the album.",
 };
 
 const field = "min-h-11 w-full rounded-control border border-border-strong bg-surface px-3";
@@ -119,9 +119,9 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
       {saved ? <Alert tone="success" title={saved} className="mb-6" /> : null}
       {error ? <Alert tone="error" title={error} className="mb-6" /> : null}
 
-      {a.can_moderate ? (
+      {a.can_moderate && pending.length ? (
         <section aria-labelledby="pending-heading" className="mb-8">
-          <SectionHeading id="pending-heading" description="Approve only photos everyone in the album's audience may see. There is no automatic face or age detection.">
+          <SectionHeading id="pending-heading" description="Photos uploaded before photos started publishing on upload.">
             Waiting for review
           </SectionHeading>
           {pending.length ? (
@@ -305,7 +305,7 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
           ) : null}
         </section>
       ) : (
-        <Alert tone="info" title="A gallery moderator reviews member photos for this album." className="mb-8" />
+        <Alert tone="info" title="Member photos appear in this album as soon as they are uploaded. Gallery moderators can hide or remove them." className="mb-8" />
       )}
 
       {a.can_moderate && a.status !== "archived" ? (

@@ -219,13 +219,13 @@ describeDb("teaching, media, podcasts, and galleries", () => {
       await fails(as(editor), "media_admin_item_save", [null, j({ kind: "lesson", title: "Featured", featured: true, delivered_on: "2026-10-18" }), null], /Only publishers can feature/);
     });
 
-    it("requires a publisher and an explicit confirmation for public content, and only for teaching kinds", async () => {
+    it("requires a publisher for public content, publishes it in one click, and only for teaching kinds", async () => {
       await expect(save(as(editor), null, { kind: "devotional", title: "Public draft", audience: "public", confirm_public: "public" })).rejects.toThrow(/Only publishers/);
       await expect(save(as(publisher), null, { kind: "devotional", title: "Public draft", audience: "public" })).rejects.toThrow(/Confirm/);
       await expect(save(as(publisher), null, { kind: "playlist", title: "Public list", audience: "public", confirm_public: "public", spotify_id: "37i9dQZF1DXcBWIGoYBM5M" })).rejects.toThrow(/members or a group/);
       const id = await devotional("Synthetic public devotional", { audience: "public", confirm: "public" });
-      await expect(status(as(publisher), id, "publish")).rejects.toThrow(/Confirm/);
-      await status(as(publisher), id, "publish", { confirm: "public" });
+      // Publishing needs no "visible to anyone" confirmation.
+      await status(as(publisher), id, "publish");
       expect(await visible(anon, id)).toBe(true);
       expect(await visible(as(pending), id)).toBe(true);
     });
@@ -248,19 +248,45 @@ describeDb("teaching, media, podcasts, and galleries", () => {
       expect((await rpc<Json[]>(as(m1), "media_search", ["Synthetic scheduled", 20])).length).toBe(0);
     });
 
-    it("needs confirmed rights for church-hosted files before publishing", async () => {
+    it("publishes church-hosted files without confirming their rights", async () => {
       const asset = await readyAsset("audio", { rights: false });
       const id = (await save(as(publisher), null, { kind: "lesson", title: "Synthetic lesson with audio", delivered_on: "2026-10-11", attachments: [{ asset_id: asset.id, role: "audio" }] })).id as string;
-      await expect(status(as(publisher), id, "publish")).rejects.toThrow(/Confirm the source and permission/);
-      await rpc(as(mediaMgr), "media_admin_asset_update", [asset.id, j({ rights: "permission", confirm_rights: true, source: "Synthetic", attribution: "Used with permission" })]);
       await status(as(publisher), id, "publish");
       expect(await visible(as(m1), id)).toBe(true);
+      expect(await canRead(as(m1), "media", asset.path)).toBe(true);
     });
 
-    it("refuses public approval of a file without confirmed rights", async () => {
+    it("still refuses files that haven't finished processing", async () => {
       const asset = await readyAsset("audio", { rights: false });
-      await fails(as(mediaMgr), "media_admin_asset_update", [asset.id, j({ public_ok: true })], /Confirm the rights/);
+      const id = (await save(as(publisher), null, { kind: "lesson", title: "Synthetic lesson still processing", delivered_on: "2026-10-12", attachments: [{ asset_id: asset.id, role: "audio" }] })).id as string;
+      await db.raw("update media.assets set status = 'processing' where id = $1", [asset.id]);
+      await expect(status(as(publisher), id, "publish")).rejects.toThrow(/aren't ready yet/);
+      await db.raw("update media.assets set status = 'ready' where id = $1", [asset.id]);
+    });
+
+    it("shows a file to visitors without confirming its rights, and only media managers can", async () => {
+      const asset = await readyAsset("audio", { rights: false });
+      const r = await rpc<Json>(as(mediaMgr), "media_admin_asset_update", [asset.id, j({ public_ok: true })]);
+      expect(r).toMatchObject({ public_ok: true, rights: "unknown" });
       await fails(as(editor), "media_admin_asset_update", [asset.id, j({ title: "x" })], /permission/);
+    });
+
+    it("makes a public item's files and cover available to visitors when it's published", async () => {
+      const audio = await readyAsset("audio", { rights: false });
+      const kept = await readyAsset("document");
+      const cover = await readyAsset("image");
+      const id = (await save(as(publisher), null, {
+        kind: "lesson", title: "Synthetic one-click public lesson", delivered_on: "2026-10-13", audience: "public", confirm_public: "public",
+        cover_asset_id: cover.id,
+        attachments: [{ asset_id: audio.id, role: "audio" }, { asset_id: kept.id, role: "handout", members_only: true }],
+      })).id as string;
+      expect(await canRead(anon, "media", audio.path)).toBe(false);
+      await status(as(publisher), id, "publish");
+      expect(await canRead(anon, "media", audio.path)).toBe(true);
+      expect(await canRead(anon, "media", cover.path)).toBe(true);
+      // A file marked members-only stays members-only.
+      expect(await canRead(anon, "media", kept.path)).toBe(false);
+      expect((await db.raw<{ public_ok: boolean }>("select public_ok from media.assets where id = $1", [kept.id]))[0].public_ok).toBe(false);
     });
   });
 
@@ -349,13 +375,13 @@ describeDb("teaching, media, podcasts, and galleries", () => {
       const id = (await save(as(publisher), null, {
         kind: "lesson", title: "Synthetic public lesson", delivered_on: "2026-10-04", audience: "public", confirm_public: "public",
         cover_asset_id: cover.id,
-        attachments: [{ asset_id: audio.id, role: "audio" }, { asset_id: handout.id, role: "handout" }],
+        attachments: [{ asset_id: audio.id, role: "audio", members_only: true }, { asset_id: handout.id, role: "handout" }],
       })).id as string;
       // Unpublished: only managers can read the files.
       expect(await canRead(as(m1), "media", audio.path)).toBe(false);
       expect(await canRead(as(editor), "media", audio.path)).toBe(true);
       await status(as(publisher), id, "publish", { confirm: "public" });
-      // Audio is not approved for public use: members only.
+      // The audio is marked members-only.
       expect(await canRead(anon, "media", audio.path)).toBe(false);
       expect(await canRead(as(m1), "media", audio.path)).toBe(true);
       expect(await canRead(anon, "media", handout.path)).toBe(true);
@@ -366,7 +392,7 @@ describeDb("teaching, media, podcasts, and galleries", () => {
       await fails(anon, "media_file", [audio.id], /Not found/);
       expect((await rpc<Json>(as(m1), "media_file", [audio.id])).path).toBe(audio.path);
       // Marking the handout members-only removes it from visitors at once.
-      await save(as(publisher), id, { attachments: [{ asset_id: audio.id, role: "audio" }, { asset_id: handout.id, role: "handout", members_only: true }] });
+      await save(as(publisher), id, { attachments: [{ asset_id: audio.id, role: "audio", members_only: true }, { asset_id: handout.id, role: "handout", members_only: true }] });
       expect(await canRead(anon, "media", handout.path)).toBe(false);
       // Narrowing to a group revokes everything for outsiders immediately.
       await save(as(publisher), id, { audience: "group", group_id: group });
@@ -521,7 +547,15 @@ describeDb("teaching, media, podcasts, and galleries", () => {
       await expect(call("feeds_claim", "{}", ts, signCommunityJob(SECRET, "feeds_claim", ts, "{}"))).rejects.toThrow(/Invalid signature/);
     });
 
-    it("publishes only public, live, rights-confirmed, publicly approved episodes in the public feed", async () => {
+    it("shows a public show's artwork to visitors without a separate approval", async () => {
+      const art = await readyAsset("image");
+      const show = await rpc<string>(as(podMgr), "media_admin_show_save", [null, j({ kind: "church", title: "Synthetic Artwork Podcast", audience: "members", artwork_asset_id: art.id })]);
+      expect((await db.raw<{ public_ok: boolean }>("select public_ok from media.assets where id = $1", [art.id]))[0].public_ok).toBe(false);
+      await rpc(as(podMgr), "media_admin_show_save", [show, j({ audience: "public", confirm_public: "public" })]);
+      expect((await db.raw<{ public_ok: boolean }>("select public_ok from media.assets where id = $1", [art.id]))[0].public_ok).toBe(true);
+    });
+
+    it("publishes only public, live episodes with a public audio file in the public feed", async () => {
       const show = await rpc<string>(as(podMgr), "media_admin_show_save", [null, j({ kind: "church", title: "Synthetic Church Podcast", audience: "public", confirm_public: "public" })]);
       await rpc(as(podMgr), "media_admin_show_status", [show, "publish"]);
       expect(await rpc(anon, "media_public_feed")).toBeNull();
@@ -536,7 +570,7 @@ describeDb("teaching, media, podcasts, and galleries", () => {
       await status(as(publisher), pub, "publish", { confirm: "public" });
       const memberEp = await mk("Synthetic member episode", ok.id);
       await status(as(publisher), memberEp, "publish");
-      const restrictedAudio = await mk("Synthetic restricted-audio episode", notOk.id, { audience: "public", confirm_public: "public" });
+      const restrictedAudio = await mk("Synthetic restricted-audio episode", notOk.id, { audience: "public", confirm_public: "public", attachments: [{ asset_id: notOk.id, role: "audio", members_only: true }] });
       await status(as(publisher), restrictedAudio, "publish", { confirm: "public" });
       const draft = await mk("Synthetic draft episode", ok.id, { audience: "public", confirm_public: "public" });
       const groupEp = await mk("Synthetic group episode", ok.id, { audience: "group", group_id: group });
@@ -564,7 +598,7 @@ describeDb("teaching, media, podcasts, and galleries", () => {
         (await save(as(publisher), null, { kind: "episode", title, show_id: show, attachments: [{ asset_id: audio, role: "audio" }], ...opts })).id as string;
       const pub = await mk("Synthetic landing public", ok.id, { audience: "public", confirm_public: "public" });
       await status(as(publisher), pub, "publish", { confirm: "public" });
-      const restricted = await mk("Synthetic landing members-only file", membersOnly.id, { audience: "public", confirm_public: "public" });
+      const restricted = await mk("Synthetic landing members-only file", membersOnly.id, { audience: "public", confirm_public: "public", attachments: [{ asset_id: membersOnly.id, role: "audio", members_only: true }] });
       await status(as(publisher), restricted, "publish", { confirm: "public" });
       const memberEp = await mk("Synthetic landing members", ok.id);
       await status(as(publisher), memberEp, "publish");
@@ -672,6 +706,32 @@ describeDb("teaching, media, podcasts, and galleries", () => {
       // Only the uploader writes the original, and only to its path.
       await expect(putObject(as(m2), "media-uploads", first.path as string)).rejects.toThrow(/row-level security/);
       await fails(as(m1), "media_photo_processing", [first.id], /hasn't finished uploading/);
+    });
+
+    it("publishes a member's photo as soon as its cleaned copies are stored in the album", async () => {
+      const b = await begin(as(m1));
+      await putObject(as(m1), "media-uploads", b.path as string, 2_000_000, "image/heic");
+      // Before processing, nobody but a moderator writes to the album's location.
+      const display = `gallery/${album}/${b.id}/x-display.webp`;
+      const thumb = `gallery/${album}/${b.id}/x-thumb.webp`;
+      await expect(putObject(as(m1), "media", display, 300_000, "image/webp")).rejects.toThrow(/row-level security/);
+      await rpc(as(m1), "media_photo_processing", [b.id]);
+      // Another member can't write into this photo's location, nor the uploader into another album's.
+      await expect(putObject(as(m2), "media", display, 300_000, "image/webp")).rejects.toThrow(/row-level security/);
+      await expect(putObject(as(m1), "media", `gallery/${randomUUID()}/${b.id}/x-display.webp`, 300_000, "image/webp")).rejects.toThrow(/row-level security/);
+      await putObject(as(m1), "media", display, 300_000, "image/webp");
+      await putObject(as(m1), "media", thumb, 30_000, "image/webp");
+      const r = await rpc<Json>(as(m1), "media_photo_ready", [b.id, display, thumb, 2048, 1536, 300_000, randomUUID().replace(/-/g, "").padEnd(64, "1"), "Synthetic instant", ""]);
+      expect(r.status).toBe("approved");
+      const photos = (await rpc<Json>(as(m1), "media_album", [album])).photos as Json[];
+      const shown = photos.find((x) => x.id === b.id)!;
+      expect(shown.caption).toBe("Synthetic instant");
+      expect(await canRead(as(m1), "media", display)).toBe(true);
+      expect(await canRead(as(m2), "media", display)).toBe(false); // still the album's audience only
+      // Once published, the uploader can't overwrite the copies; they can still remove the photo.
+      await expect(putObject(as(m1), "media", `gallery/${album}/${b.id}/y-display.webp`, 300_000, "image/webp")).rejects.toThrow(/row-level security/);
+      const removed = await rpc<Json>(as(m1), "media_photo_remove", [b.id]);
+      expect(removed.media).toEqual(expect.arrayContaining([display, thumb]));
     });
 
     it("keeps pending photos private to the uploader and moderators, and requires the minors review to approve", async () => {

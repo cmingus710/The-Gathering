@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ThreadComposer } from "@/components/community/composer";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
@@ -23,11 +22,7 @@ export default async function NewThreadPage({ searchParams }: PageProps<"/commun
   const sp = await searchParams;
   const categoryId = typeof sp.category === "string" && UUID.test(sp.category) ? sp.category : null;
   const groupId = typeof sp.group === "string" && UUID.test(sp.group) ? sp.group : null;
-  const guidelines = await tryCommunityRpc<{ acked: boolean; posting_restricted: boolean }>("community_guidelines");
-  if (guidelines && !guidelines.acked) {
-    const next = `/community/new${groupId ? `?group=${groupId}` : categoryId ? `?category=${categoryId}` : ""}`;
-    redirect(`/community/guidelines?next=${encodeURIComponent(next)}`);
-  }
+  const guidelines = await tryCommunityRpc<{ posting_restricted: boolean }>("community_guidelines");
 
   // Posting from a group goes back to that group; otherwise to Community (in the chosen category).
   const back = <BackLink route="/community/new" params={{ group: groupId }} query={{ category: categoryId }} />;

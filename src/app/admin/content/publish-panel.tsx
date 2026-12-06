@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { StateBadge } from "@/components/media/badges";
 import { Alert } from "@/components/ui/alert";
-import { CheckboxField, TextField } from "@/components/ui/field";
+import { TextField } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/lib/forms";
@@ -43,12 +43,7 @@ export function PublishPanel({
           Preview as members will see it
         </Link>
       </p>
-      {item.rights_missing.length ? (
-        <Alert tone="warning" title="Rights not confirmed">
-          Confirm the source and permission for {item.rights_missing.join(", ")} in the media library before publishing.
-        </Alert>
-      ) : null}
-      {isPublic && item.members_only_files.length ? (
+      {isPublic && item.state !== "draft" && item.members_only_files.length ? (
         <Alert tone="info" title="Visitors won't get every file">
           {item.members_only_files.join(", ")} {item.members_only_files.length === 1 ? "stays" : "stay"} members-only.
         </Alert>
@@ -97,7 +92,6 @@ export function PublishPanel({
                 optional
                 error={fe.expires_at}
               />
-              {isPublic ? <CheckboxField name="confirm_public" label="I confirm this will be visible to anyone, including people who aren't signed in" /> : null}
               <SubmitButton pendingText="Publishing…">{when === "later" ? (item.state === "scheduled" ? "Update schedule" : "Schedule") : "Publish now"}</SubmitButton>
             </form>
           ) : (

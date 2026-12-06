@@ -128,16 +128,13 @@ describeDb("community: forum, groups, messages, moderation, notifications", () =
       }
     });
 
-    it("requires the current guidelines before posting, and a re-acknowledgment after a new version", async () => {
-      // Everyone else acknowledged in setup; use a fresh account.
+    it("lets an approved member post without accepting the guidelines first, even after they change", async () => {
       const fresh = await db.createAuthUser("c.fresh@example.test", { fullName: "Fresh Member" });
       await db.setStatus(fresh, "approved");
-      await fails(as(fresh), "community_thread_create", [category, null, "Too early", "Body", null], /accept the community guidelines/);
-      await ack(fresh);
       expect(await newThread(fresh)).toMatch(/[0-9a-f-]{36}/);
       await rpc(as(communityAdmin), "community_admin_save_guidelines", ["Be kind to one another. Updated synthetic guidelines.", true]);
-      await fails(as(fresh), "community_thread_create", [category, null, "After update", "Body", null], /accept the community guidelines/);
-      for (const id of [leader, m1, m2, m3, optedOut, moderator, fresh]) await ack(id);
+      expect(await newThread(fresh, { title: "After update" })).toMatch(/[0-9a-f-]{36}/);
+      expect((await rpc<Json>(as(fresh), "community_guidelines", [])).acked).toBe(true);
     });
   });
 

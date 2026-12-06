@@ -79,7 +79,7 @@ export async function saveContentAction(_prev: FormState, formData: FormData): P
     questions,
     audience,
     group_id: groupId || null,
-    confirm_public: formData.get("confirm_public") === "on" ? "public" : null,
+    confirm_public: "public",
     tags,
     scripture_refs: refs,
     attribution: String(formData.get("attribution") ?? "").trim().slice(0, 300),
@@ -289,7 +289,7 @@ export async function setContentStatusAction(_prev: FormState, formData: FormDat
     p_action: parsed.data.action,
     p_publish_at: publishAt?.toISOString() ?? null,
     p_expires_at: expiresAt?.toISOString() ?? null,
-    p_confirm: formData.get("confirm_public") === "on" ? "public" : null,
+    p_confirm: "public",
   });
   if (error) return errorState(dbErrorMessage(error), { values });
   revalidatePath("/", "layout");

@@ -130,9 +130,6 @@ export function ShowForm({
             ))}
           </SelectField>
         ) : null}
-        {audience === "public" && show.audience !== "public" ? (
-          <CheckboxField name="confirm_public" label="I confirm this show should be listed for anyone, including people who aren't signed in" />
-        ) : null}
         {external && audience !== "public" ? (
           <Alert tone="info" title="This only limits the app's page.">
             The show&apos;s own feed and its Spotify or Apple page stay public on the internet; restricting it here doesn&apos;t make them private.

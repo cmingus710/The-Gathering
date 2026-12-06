@@ -262,8 +262,8 @@ describeDb("media gallery album covers", () => {
     const album = await newAlbum(as(galleryMod));
     await publish(album);
     expect((await memberCard(as(outsider), album))?.cover).toBeNull();
+    // Published as soon as it's added.
     const entry = await rpc<string>(as(galleryMod), "media_admin_album_video_add", [album, null, "youtube", "CCCCCCCCCC1", null, "https://youtu.be/CCCCCCCCCC1", "Synthetic session 1", ""]);
-    await rpc(as(galleryMod), "media_admin_photo_review", [entry, "approve", null, "none", null, null]);
     const card = await memberCard(as(outsider), album);
     const asset = (await db.raw<{ asset_id: string }>("select asset_id from media.photos where id = $1", [entry]))[0].asset_id;
     expect(card?.cover).toMatchObject({ source: "video", video_asset_id: asset });

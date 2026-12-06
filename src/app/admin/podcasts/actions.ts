@@ -54,7 +54,7 @@ export async function saveShowAction(_prev: FormState, formData: FormData): Prom
     website_url: website ? safeHttpsUrl(website) : null,
     audience,
     group_id: groupId || null,
-    confirm_public: formData.get("confirm_public") === "on" ? "public" : null,
+    confirm_public: "public",
     featured: formData.get("featured") === "on",
     sort_order: Math.max(0, Math.min(100_000, Number(formData.get("sort_order")) || 100)),
   };

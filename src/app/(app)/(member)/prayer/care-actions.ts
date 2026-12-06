@@ -246,7 +246,7 @@ export async function opportunityPublishAction(_prev: FormState, formData: FormD
   if (!id || !careId) return errorState("That opportunity wasn't found.");
   const supabase = await createClient();
   if (!supabase) return errorState(UNAVAILABLE);
-  const { error } = await supabase.rpc("care_opportunity_publish", { p_id: id, p_confirm: formData.get("confirm") === "on" });
+  const { error } = await supabase.rpc("care_opportunity_publish", { p_id: id, p_confirm: true });
   if (error) return errorState(dbErrorMessage(error, "The opportunity couldn't be published."));
   refreshTeam(careId);
   revalidatePath("/prayer/serve");

@@ -13,7 +13,7 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/components/ui/cn";
-import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
+import { TextAreaField, TextField } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/lib/forms";
@@ -61,19 +61,10 @@ function PictureSummary({ t, lineArtUrl }: { t: ColoringTemplate; lineArtUrl?: s
 }
 
 function Attribution({ fid, defaults }: { fid: string; defaults?: Record<string, string> }) {
-  const [kind, setKind] = useState(defaults?.source_kind || "original");
   return (
     <>
-      <SelectField id={`${fid}-kind`} label="Where the artwork came from" name="source_kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-        {ART_SOURCES.map(([k, label]) => (
-          <option key={k} value={k}>
-            {label}
-          </option>
-        ))}
-      </SelectField>
-      <TextField id={`${fid}-credit`} label="Artist or source" name="source_credit" defaultValue={defaults?.source_credit} maxLength={300} required={kind !== "original"} optional={kind === "original"} hint="Kept with the picture and shown to members." />
-      <TextField id={`${fid}-license`} label="License or permission" name="license" defaultValue={defaults?.license} maxLength={300} optional />
-      <TextField id={`${fid}-url`} label="Source link" name="source_url" type="url" inputMode="url" placeholder="https://" defaultValue={defaults?.source_url} maxLength={500} optional />
+      <input type="hidden" name="source_kind" value="original" />
+      <TextField id={`${fid}-credit`} label="Artist or source" name="source_credit" defaultValue={defaults?.source_credit} maxLength={300} optional hint="Kept with the picture and shown to members." />
     </>
   );
 }
@@ -174,10 +165,6 @@ export function ColoringEditor({
           hint="The story in a few plain sentences, shown with the picture as its text alternative. Check it against the Scripture references."
         />
         <Attribution fid={`${fid}-svg-attr`} defaults={checked.values} />
-        <label className="flex min-h-11 items-start gap-3">
-          <input type="checkbox" name="rights_confirmed" required className="mt-1 size-5 shrink-0" />
-          <span>I confirm this artwork is original or appropriately licensed, and the church may use it here.</span>
-        </label>
         <SubmitButton variant="secondary" size="sm" pendingText="Checking…">
           Check and preview
         </SubmitButton>

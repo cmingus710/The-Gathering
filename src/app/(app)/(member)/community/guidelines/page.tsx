@@ -1,8 +1,6 @@
-import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CommunityText } from "@/components/community/community-text";
-import { AckGuidelinesForm } from "@/components/community/ack-guidelines-form";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Card } from "@/components/ui/card";
@@ -21,10 +19,8 @@ type Guidelines = {
   restriction: { scope: string; reason: string; ends_at: string | null } | null;
 };
 
-export default async function GuidelinesPage({ searchParams }: PageProps<"/community/guidelines">) {
+export default async function GuidelinesPage() {
   await requireApprovedMember("/community/guidelines");
-  const sp = await searchParams;
-  const next = typeof sp.next === "string" ? sp.next : "/community";
   const g = await tryCommunityRpc<Guidelines>("community_guidelines");
   return (
     <>
@@ -44,15 +40,6 @@ export default async function GuidelinesPage({ searchParams }: PageProps<"/commu
           <Card>
             <CommunityText source={g.text} />
           </Card>
-          {g.acked ? (
-            <p className="flex items-center gap-2 font-semibold text-success">
-              <CircleCheck className="size-5" aria-hidden="true" /> You&apos;ve accepted these guidelines.
-            </p>
-          ) : (
-            <Card>
-              <AckGuidelinesForm version={g.version} next={next} />
-            </Card>
-          )}
           <section aria-labelledby="privacy-heading" className="space-y-2 text-meta text-text-secondary">
             <h2 id="privacy-heading" className="text-[1.0625rem] font-semibold text-text">Privacy at a glance</h2>
             <p>Church-wide discussions are visible to approved members only. Group discussions are visible only to that group&apos;s current members.</p>

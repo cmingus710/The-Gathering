@@ -137,7 +137,6 @@ export async function uploadActivityArtAction(_prev: FormState, fd: FormData): P
   const values = formValues(fd);
   const activity = id(fd, "activity");
   if (!activity) return errorState("That activity wasn't found.");
-  if (fd.get("rights_confirmed") !== "on") return errorState("Confirm the church may use this artwork.", { values });
   const file = fd.get("file");
   if (!(file instanceof File) || file.size === 0) return errorState("Choose an image to upload.", { values });
   const art = await processActivityArt(file);
@@ -147,7 +146,7 @@ export async function uploadActivityArtAction(_prev: FormState, fd: FormData): P
     p_activity: activity,
     p: {
       alt: plainText(str(fd, "alt"), 300),
-      source_kind: str(fd, "source_kind"),
+      source_kind: str(fd, "source_kind") || "original",
       source_credit: plainText(str(fd, "source_credit"), 300),
       license: plainText(str(fd, "license"), 300),
       source_url: str(fd, "source_url").trim(),

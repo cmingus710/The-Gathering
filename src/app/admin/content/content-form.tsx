@@ -3,7 +3,6 @@
 import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useId, useMemo, useState } from "react";
-import type { ImageChoice } from "@/app/admin/media/picker-actions";
 import { MarkdownBody } from "@/components/announcements/markdown-body";
 import { LinkTextAreaField } from "@/components/links/link-tools";
 import { CoverImageField } from "@/components/media/cover-image-field";
@@ -103,7 +102,6 @@ export function ContentForm({
   );
   const [links, setLinks] = useState<string[]>(item?.links.map((l) => l.id) ?? []);
   const [linkPick, setLinkPick] = useState("");
-  const [cover, setCover] = useState<ImageChoice | null>(null);
 
   const attachments = useMemo(
     () =>
@@ -115,16 +113,7 @@ export function ContentForm({
       ]),
     [audio, audioMembersOnly, videos, docs, kind],
   );
-  const allAssets = [...data.assets.audio, ...data.assets.video, ...data.assets.document];
   const externalChosen = videos.some((v) => v.kind === "external_video");
-  const notPublicOk: Array<{ title: string }> =
-    audience === "public"
-      ? [
-          ...[audio, ...docs.map((d) => d.asset_id)].map((id) => allAssets.find((a) => a.id === id)).filter((a) => a && !a.public_ok && a.kind !== "external_video").map((a) => a!),
-          ...videos.filter((v) => v.kind === "video" && !v.public_ok),
-          ...(cover && !cover.public_ok ? [{ title: `${cover.title} (cover image)` }] : []),
-        ]
-      : [];
   const peopleLabel = PEOPLE_LABEL[kind];
   const people = item?.people ?? [];
   const live = item && item.status !== "draft";
@@ -392,7 +381,6 @@ export function ContentForm({
             canUpload={data.options.can_manage_media && !readOnly}
             maxUploadMb={data.imageMaxMb}
             saveLabel={item ? "Save changes" : "Save draft"}
-            onChange={setCover}
             framingName="cover_framing"
             defaultFraming={item?.cover_framing}
             frame={kind === "book" ? "book" : "wide"}
@@ -537,15 +525,6 @@ export function ContentForm({
                 </option>
               ))}
             </SelectField>
-          ) : null}
-          {audience === "public" && item?.audience !== "public" ? (
-            <CheckboxField name="confirm_public" label="I confirm this should be visible to anyone, including people who aren't signed in" />
-          ) : null}
-          {audience === "public" && notPublicOk.length ? (
-            <Alert tone="info" title="Some files stay members-only.">
-              {notPublicOk.map((a) => a.title).join(", ")} {notPublicOk.length === 1 ? "isn't" : "aren't"} approved for public use, so visitors won&apos;t get{" "}
-              {notPublicOk.length === 1 ? "it" : "them"}. A media manager can approve files in the library.
-            </Alert>
           ) : null}
           <SelectField
             label="Linked discussion"

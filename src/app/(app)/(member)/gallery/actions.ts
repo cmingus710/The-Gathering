@@ -60,12 +60,12 @@ export async function beginPhotoUpload(input: {
 /**
  * After the original arrives: check and decode it (HEIC included), apply
  * orientation, convert to sRGB, strip all metadata (GPS included), store the
- * review copies, and delete the original. The photo then waits for a
- * moderator; nobody else sees it until it's approved.
+ * published copies, and delete the original. The photo is published in the
+ * album at once; moderators can still hide or remove it.
  */
-export async function processPhoto(photoId: string, caption: string, alt: string): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function processPhoto(albumId: string, photoId: string, caption: string, alt: string): Promise<{ ok: true } | { ok: false; message: string }> {
   await requireApprovedMember("/gallery");
-  if (!isUuid(photoId)) return { ok: false, message: "That photo wasn't found." };
+  if (!isUuid(photoId) || !isUuid(albumId)) return { ok: false, message: "That photo wasn't found." };
   const supabase = await createClient();
   if (!supabase) return { ok: false, message: UNAVAILABLE };
   const { data, error } = await supabase.rpc("media_photo_processing", { p_id: photoId });
@@ -79,15 +79,15 @@ export async function processPhoto(photoId: string, caption: string, alt: string
   if (!bytes) return failWith("The photo couldn't be read. Try uploading it again.");
   const processed = await processImage(bytes, GALLERY_VARIANTS);
   if (!processed.ok) return failWith(processed.message);
-  const segments = original.split("/");
-  const stem = `${segments.slice(0, 3).join("/")}/review-${randomBytes(6).toString("base64url")}`;
+  // Published copies go straight to the album's served location.
+  const stem = `gallery/${albumId}/${photoId}/${randomBytes(9).toString("base64url")}`;
   const display = `${stem}-display.webp`;
   const thumb = `${stem}-thumb.webp`;
   const stored =
-    (await uploadBytes(supabase, "media-uploads", display, processed.outputs.display.bytes, "image/webp")) &&
-    (await uploadBytes(supabase, "media-uploads", thumb, processed.outputs.thumb.bytes, "image/webp"));
+    (await uploadBytes(supabase, "media", display, processed.outputs.display.bytes, "image/webp")) &&
+    (await uploadBytes(supabase, "media", thumb, processed.outputs.thumb.bytes, "image/webp"));
   if (!stored) {
-    await removePaths(supabase, "media-uploads", [display, thumb]);
+    await removePaths(supabase, "media", [display, thumb]);
     return failWith("The processed photo couldn't be stored. Try again.");
   }
   const { error: readyError } = await supabase.rpc("media_photo_ready", {
@@ -102,7 +102,7 @@ export async function processPhoto(photoId: string, caption: string, alt: string
     p_alt: alt.slice(0, 500),
   });
   if (readyError) {
-    await removePaths(supabase, "media-uploads", [display, thumb]);
+    await removePaths(supabase, "media", [display, thumb]);
     const message = dbErrorMessage(readyError, "The photo couldn't be saved.");
     await supabase.rpc("media_photo_fail", { p_id: photoId, p_error: message });
     await removePaths(supabase, "media-uploads", [original]);
@@ -110,7 +110,7 @@ export async function processPhoto(photoId: string, caption: string, alt: string
   }
   // The original (with its camera and location data) is never kept.
   await removePaths(supabase, "media-uploads", [original]);
-  revalidatePath("/gallery/mine");
+  revalidatePath("/gallery", "layout");
   return { ok: true };
 }
 

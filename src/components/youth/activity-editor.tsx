@@ -16,7 +16,7 @@ import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState, type FormState } from "@/lib/forms";
 import { ACCEPT } from "@/lib/media/files";
-import { ACTIVITY_KINDS, ART_SOURCES, CONTENT_SOURCES, DIFFICULTIES } from "@/lib/youth/activities";
+import { ACTIVITY_KINDS, ART_SOURCES, DIFFICULTIES } from "@/lib/youth/activities";
 
 type Action = (prev: FormState, fd: FormData) => Promise<FormState>;
 
@@ -97,7 +97,6 @@ export function ActivityEditorForm({
   const [state, run] = useActionState(saveActivityAction, initialFormState);
   const v = (k: keyof EditorDefaults) => state.values?.[k] ?? (Array.isArray(defaults[k]) ? (defaults[k] as string[]).join("\n") : String(defaults[k] ?? ""));
   const [cover, setCover] = useState(defaults.cover_asset_id ?? "");
-  const [source, setSource] = useState(defaults.content_source || "original");
   const fieldset = "space-y-4 rounded-card border border-border p-4 sm:p-5";
   const legend = "px-1 font-semibold";
   return (
@@ -191,25 +190,8 @@ export function ActivityEditorForm({
         </label>
       </fieldset>
 
-      <fieldset className={fieldset}>
-        <legend className={legend}>Where the content came from</legend>
-        <SelectField label="Written content" name="content_source" value={source} onChange={(e) => setSource(e.target.value)}>
-          {CONTENT_SOURCES.map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
-        <TextAreaField
-          label={source === "original" ? "Notes (optional)" : "Source and permission"}
-          name="content_credit"
-          rows={2}
-          maxLength={500}
-          defaultValue={v("content_credit")}
-          hint={source === "original" ? "Who wrote it, if you'd like to record that." : "Who made it, where it came from, and the license or permission that lets the church use it."}
-          required={source !== "original"}
-        />
-      </fieldset>
+      <input type="hidden" name="content_source" value={defaults.content_source || "original"} />
+      <input type="hidden" name="content_credit" value={defaults.content_credit ?? ""} />
 
       <fieldset className={fieldset}>
         <legend className={legend}>Who and when</legend>
@@ -267,11 +249,10 @@ export function ActivityStatusForm({
   );
 }
 
-/** Upload artwork from this device, with its description and where it came from. */
+/** Upload artwork from this device, with an optional description. */
 export function ActivityArtUpload({ activityId, maxMb }: { activityId: string; maxMb: number }) {
   const fid = useId();
   const [preview, setPreview] = useState<string | null>(null);
-  const [kind, setKind] = useState("original");
   useEffect(() => () => (preview ? URL.revokeObjectURL(preview) : undefined), [preview]);
   return (
     <ActionForm action={uploadActivityArtAction} hidden={{ activity: activityId }} submit="Upload artwork" pendingText="Uploading…">
@@ -299,20 +280,7 @@ export function ActivityArtUpload({ activityId, maxMb }: { activityId: string; m
         {preview ? <img src={preview} alt="" className="mt-2 max-h-48 rounded-tile border border-border object-contain" /> : null}
       </div>
       <TextField id={`${fid}-alt`} label="Description" name="alt" maxLength={300} hint="What the picture shows, for people who can't see it." optional />
-      <SelectField id={`${fid}-kind`} label="Where it came from" name="source_kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-        {ART_SOURCES.map(([k, label]) => (
-          <option key={k} value={k}>
-            {label}
-          </option>
-        ))}
-      </SelectField>
-      <TextField id={`${fid}-credit`} label="Artist or source" name="source_credit" maxLength={300} required={kind !== "original"} optional={kind === "original"} />
-      <TextField id={`${fid}-license`} label="License or permission" name="license" maxLength={300} hint="For example the license name, or who gave permission and when." optional />
-      <TextField id={`${fid}-url`} label="Source link" name="source_url" type="url" inputMode="url" placeholder="https://" maxLength={500} optional />
-      <label className="flex min-h-11 items-start gap-3">
-        <input type="checkbox" name="rights_confirmed" required className="mt-1 size-5 shrink-0" />
-        <span>I confirm this artwork is original or appropriately licensed, and the church may use it here.</span>
-      </label>
+      <input type="hidden" name="source_kind" value="original" />
       <label className="flex min-h-11 items-center gap-3">
         <input type="checkbox" name="use_as_cover" defaultChecked className="size-5" />
         <span>Use it as the draft&apos;s cover</span>
@@ -341,13 +309,12 @@ export function ActivityArtItem({
       <div className="space-y-3">
         <p className="text-meta text-text-secondary">
           {label}
-          {asset.rights_confirmed_by ? ` · rights confirmed by ${asset.rights_confirmed_by}` : ""}
         </p>
         <ActionForm action={updateActivityArtAction} hidden={{ asset: asset.id, activity: activityId }} submit="Save details" variant="secondary" className="space-y-3">
           <TextField id={`${fid}-alt`} label="Description" name="alt" defaultValue={asset.alt} maxLength={300} optional />
           <TextField id={`${fid}-credit`} label="Artist or source" name="source_credit" defaultValue={asset.source_credit} maxLength={300} optional={asset.source_kind === "original"} />
-          <TextField id={`${fid}-license`} label="License or permission" name="license" defaultValue={asset.license} maxLength={300} optional />
-          <TextField id={`${fid}-url`} label="Source link" name="source_url" type="url" defaultValue={asset.source_url ?? ""} maxLength={500} optional />
+          <input type="hidden" name="license" value={asset.license} />
+          <input type="hidden" name="source_url" value={asset.source_url ?? ""} />
         </ActionForm>
         {locked ? (
           <p className="text-meta text-text-secondary">Part of a published version, so it&apos;s kept.</p>

@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AssetStatusBadge, RightsBadge } from "@/components/media/badges";
+import { AssetStatusBadge } from "@/components/media/badges";
 import { ReasonList } from "@/components/media/reason-list";
 import { UploadPanel } from "@/components/media/upload-panel";
 import { VideoPlayer } from "@/components/media/video-player";
@@ -55,7 +55,6 @@ export default async function MediaAssetPage({ params, searchParams }: PageProps
   const replacements = (((candidates.data as { items: AssetRow[] } | null)?.items ?? []) as AssetRow[]).filter((x) => x.id !== a.id);
   const saved = typeof sp.saved === "string" ? SAVED[sp.saved] : undefined;
   const errorMessage = typeof sp.error === "string" ? (sp.error === "unavailable" ? "The media service is unavailable." : sp.error.slice(0, 300)) : undefined;
-  const hosted = a.kind !== "external_video";
   const isVideo = a.kind === "video" || a.kind === "external_video";
   const standalone = a.publishing?.standalone.find((s) => s.state !== "archived") ?? null;
 
@@ -72,7 +71,6 @@ export default async function MediaAssetPage({ params, searchParams }: PageProps
       />
       <div className="mb-6 flex flex-wrap gap-2">
         <AssetStatusBadge status={a.status} />
-        {hosted && a.kind !== "image" ? <RightsBadge rights={a.rights} confirmed={!!a.rights_confirmed_at} /> : null}
         {a.public_ok ? <Badge tone="info">Approved for public use</Badge> : <Badge tone="neutral">Members and groups only</Badge>}
       </div>
       {saved ? <Alert tone="success" title={saved} className="mb-6" /> : null}

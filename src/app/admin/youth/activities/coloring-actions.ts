@@ -35,7 +35,7 @@ function refresh(activity?: string | null) {
 const story = (fd: FormData) => plainText(str(fd, "story"), 1500, true);
 
 function attributionFrom(fd: FormData): Attribution | string {
-  const kind = str(fd, "source_kind");
+  const kind = str(fd, "source_kind") || "original";
   if (!ART_SOURCE_KINDS.includes(kind as ArtSourceKind)) return "Choose where the artwork came from.";
   const credit = plainText(str(fd, "source_credit"), 300);
   if (kind !== "original" && !credit) return "Name the artist or source for artwork that isn't original.";
@@ -51,7 +51,6 @@ export async function checkColoringSvgAction(_prev: ColoringCheckState, fd: Form
   await guard();
   const values = formValues(fd);
   if (!id(fd, "activity")) return errorState("That activity wasn't found.");
-  if (fd.get("rights_confirmed") !== "on") return errorState("Confirm the church may use this artwork.", { values });
   const attribution = attributionFrom(fd);
   if (typeof attribution === "string") return errorState(attribution, { values });
   const file = fd.get("file");

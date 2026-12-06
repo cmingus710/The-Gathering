@@ -240,7 +240,7 @@ describeDb("videos: publishing, discovery, attachments, and the Media gallery", 
     expect(await search(as(m1), "Expired Video")).toEqual([]);
   });
 
-  it("adds videos to albums only through moderators and review, keeping photo counts and youth consent", async () => {
+  it("adds videos to albums only through moderators, published at once, keeping photo counts", async () => {
     const album = await rpc<string>(as(galleryMod), "media_admin_album_save", [null, j({ title: "Synthetic mixed album", audience: "members", uploads_open: true })]);
     await rpc(as(galleryMod), "media_admin_album_status", [album, "publish"]);
     // Members can't add videos (their upload rights are photos only).
@@ -251,20 +251,8 @@ describeDb("videos: publishing, discovery, attachments, and the Media gallery", 
     const asset = (await db.raw<{ asset_id: string }>("select asset_id from media.photos where id = $1", [entry]))[0].asset_id;
     await fails(as(galleryMod), "media_admin_album_video_add", [album, asset, null, null, null, null, null, ""], /already in the album/);
 
-    // Waiting for review: members see nothing.
-    let page = await rpc<Json>(as(m1), "media_album", [album]);
-    expect(page.photos).toEqual([]);
-    expect(await thumbOk(as(m1), asset)).toBe(false);
-    // The minors review is required, and the youth consent guard applies to videos too.
-    await fails(as(galleryMod), "media_admin_photo_review", [entry, "approve", null, "unreviewed", null, null], /under 18/);
-    const child = (await db.raw<{ id: string }>("insert into youth.children (display_name) values ('Synthetic Child') returning id"))[0].id;
-    await db.raw("insert into youth.photo_subjects (photo_id, child_id) values ($1, $2)", [entry, child]);
-    await fails(as(galleryMod), "media_admin_photo_review", [entry, "approve", null, "permission_confirmed", null, null], /consent/);
-    await db.raw("delete from youth.photo_subjects where photo_id = $1", [entry]);
-
-    const r = await rpc<Json>(as(galleryMod), "media_admin_photo_review", [entry, "approve", null, "none", null, null]);
-    expect(r).toMatchObject({ status: "approved", uploads: [], media: [] });
-    page = await rpc<Json>(as(m1), "media_album", [album]);
+    // Published at once: no review step.
+    const page = await rpc<Json>(as(m1), "media_album", [album]);
     const shown = page.photos as Json[];
     expect(shown.map((p) => [p.kind, p.caption])).toEqual([["video", "Choir night"]]);
     expect((shown[0].video as Json).provider_ref).toBe("FFFFFFFFFF1");

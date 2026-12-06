@@ -736,3 +736,50 @@ The four Phase 2 migrations were applied through the connector's `execute_sql`, 
   ```
 
   Expected: one row (`prayer_link_catalog`, `prayer-link-catalog`).
+
+## One-click publishing (2026-12-06)
+
+- **New (no applied migration was edited):** `20261206000100_one_click_publishing`. Every kind of post goes live in one step, with no confirmation, consent, rights, or description prerequisite.
+  - Replaced with the same signatures and grants:
+    - `community.require_poster` no longer needs the guidelines accepted.
+    - `community.has_acked` is true for every member, so every "can post" flag agrees. The guidelines stay readable.
+    - `public.media_admin_item_status`:
+      - no longer needs the attached files' rights confirmed, nor `p_confirm = 'public'`. It still refuses files that aren't `ready`.
+      - publishing a public item sets `public_ok` on its cover and on its attached files that aren't marked members-only.
+    - `public.media_admin_asset_update` allows `public_ok` without confirmed rights.
+    - `media.feed_episode_ok` no longer requires confirmed rights.
+    - `public.media_can_write_object`: a member may write `gallery/<album>/<photo>/…` in the `media` bucket for their own photo while it's `processing`.
+    - `public.media_photo_ready`: copies under `gallery/…` publish the photo at once (`approved`, `minors = 'none'`). Copies under `photos/…/review-` (an app from before this migration) still go to `pending` as before.
+    - `public.media_admin_album_video_add` inserts the video already approved.
+    - `public.youth_admin_activity_status` publishes without the typed word and without a cover description. Archiving still needs "archive".
+  - New: `media.show_artwork_public()` (closed to every API role) and trigger `shows_artwork_public` on `media.shows`. When a show is public, its artwork gets `public_ok`.
+  - Unchanged: who may publish (capabilities and roles), membership checks, moderator posting restrictions, rate limits, table constraints, policies, and all existing rows.
+- **App:** the matching checkboxes, dialogs and typed confirmations are gone:
+  - gallery permission, album-cover "no minors", and the moderator minors choice;
+  - public-content and public-show confirmations;
+  - the media library's rights fields and badges;
+  - the prayer request "Share with…?" dialog and the care-opportunity "I've checked" box;
+  - the community guidelines gate;
+  - youth activity source, artwork rights and license fields, and the "publish" word.
+
+  Member photos are re-encoded on the server and stored straight in the album's served location.
+- **Operator script:** `supabase/manual/2026-12-06-apply-one-click-publishing.sql`, one transaction.
+  - Its preflight requires `20261109000200` and `20261118000200`, refuses a second run, and points to the record script when the functions already exist.
+  - Post-checks: the trigger exists and its function is closed, each replaced function is the new one, and the replaced functions keep `authenticated`-only execute.
+  - History row `created_by = one-click-publishing`.
+  - `supabase/manual/2026-12-06-record-one-click-publishing.sql` adds only the history row, after the same checks.
+- **Rehearsal (local, PostgreSQL 16, every earlier migration with a history row for each):**
+  - The apply script applied and recorded `20261206000100`, and a rerun of each script stopped at its preflight.
+  - The record script before applying named the apply script.
+  - With the SQL pasted first, the apply script pointed to the record script, which recorded it.
+  - The database suite (872 tests) passes.
+- **Order: migration first, then the app.** The app before this migration keeps working on the migrated database: its gallery uploads still go to the review queue, and its confirmations are still sent. The new app needs the migration for:
+  - member photo uploads (storing to the album location is refused without it);
+  - publishing content whose files' rights aren't confirmed.
+- **Hosted: not applied yet.** Run `supabase/manual/2026-12-06-apply-one-click-publishing.sql` in the SQL editor. The read-only check afterwards:
+
+  ```sql
+  select version, name, created_by from supabase_migrations.schema_migrations where version = '20261206000100';
+  ```
+
+  Expected: one row (`one_click_publishing`, `one-click-publishing`).
