@@ -61,7 +61,10 @@ export default async function CommunityPage({ searchParams }: PageProps<"/commun
     <div className="mx-auto max-w-[40rem]">
       <SectionHeader section="community" description="For our church family only. Group posts stay inside their group." className="mb-3 sm:mb-3" />
 
-      <nav aria-label="Filter posts" className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      {/* `relative` keeps the hidden "(private group)" labels inside this
+          scroller. Without it they are placed against the page instead, so
+          chips scrolled past the edge widen the page and iOS zooms out. */}
+      <nav aria-label="Filter posts" className="relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
         <ul className="flex w-max gap-2">
           {filters.map((f) => (
             <li key={f.href}>
