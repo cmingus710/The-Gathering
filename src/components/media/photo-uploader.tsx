@@ -34,14 +34,12 @@ type Row = {
 
 /**
  * Members add photos to an album: choose, describe (caption and a short
- * description for people using screen readers), confirm permission, then
- * upload. Each photo goes straight from the device to restricted storage,
+ * description for people using screen readers), then upload. Each photo goes straight from the device to restricted storage,
  * is cleaned of location and camera data on the server, and waits for a
  * moderator. Uploads can be cancelled and retried without duplicates.
  */
 export function PhotoUploader({ albumId, fileMb, batchMax }: { albumId: string; fileMb: number; batchMax: number }) {
   const [rows, setRows] = useState<Row[]>([]);
-  const [permission, setPermission] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [cropping, setCropping] = useState<string | null>(null);
@@ -77,7 +75,7 @@ export function PhotoUploader({ albumId, fileMb, batchMax }: { albumId: string; 
     update(row.key, { state: "uploading", message: null, sent: 0 });
     let begun = row.resumable ? row.begun : undefined;
     if (!begun) {
-      const r = await beginPhotoUpload({ albumId, clientKey: row.key, batchKey: batch.current, name: row.file.name, type: row.file.type, size: row.file.size, permission });
+      const r = await beginPhotoUpload({ albumId, clientKey: row.key, batchKey: batch.current, name: row.file.name, type: row.file.type, size: row.file.size, permission: true });
       if (!r.ok) {
         update(row.key, { state: "failed", message: r.message, resumable: false });
         return false;
@@ -234,7 +232,7 @@ export function PhotoUploader({ albumId, fileMb, batchMax }: { albumId: string; 
                     </Button>
                   ) : null}
                   {(r.state === "failed" || r.state === "cancelled") && !busy ? (
-                    <Button size="sm" variant="secondary" icon={<RotateCcw className="size-4" aria-hidden="true" />} onClick={() => retry(r)} disabled={!permission}>
+                    <Button size="sm" variant="secondary" icon={<RotateCcw className="size-4" aria-hidden="true" />} onClick={() => retry(r)}>
                       Retry<span className="sr-only"> {r.original.name}</span>
                     </Button>
                   ) : null}
@@ -268,14 +266,7 @@ export function PhotoUploader({ albumId, fileMb, batchMax }: { albumId: string; 
 
       {rows.length ? (
         <div className="space-y-3 rounded-tile bg-surface-muted p-4">
-          <label className="flex cursor-pointer items-start gap-3">
-            <input type="checkbox" checked={permission} onChange={(e) => setPermission(e.target.checked)} className="mt-1 size-5 shrink-0 accent-primary" />
-            <span className="min-w-0">
-              I took these photos or have permission to share them, and the people in them (and a parent, for any children) are okay with them being shared
-              with this album&apos;s members.
-            </span>
-          </label>
-          <Button onClick={() => void uploadAll(ready)} disabled={!permission || busy || !ready.length}>
+          <Button onClick={() => void uploadAll(ready)} disabled={busy || !ready.length}>
             {busy ? "Uploading…" : `Upload ${ready.length || ""} ${ready.length === 1 ? "photo" : "photos"}`.replace("  ", " ")}
           </Button>
         </div>

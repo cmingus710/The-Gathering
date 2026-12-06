@@ -61,8 +61,8 @@ export async function saveHomeBannerAction(_prev: FormState, formData: FormData)
 
   const save = (path: string | null) =>
     scope === "event"
-      ? supabase.rpc("events_admin_home_banner_save", { p_series: id, p_path: path, p_alt: path ? alt : null, p_focus_x: focusX, p_focus_y: focusY })
-      : supabase.rpc("events_admin_default_banner_save", { p_path: path, p_alt: path ? alt : null, p_focus_x: focusX, p_focus_y: focusY });
+      ? supabase.rpc("events_admin_home_banner_save", { p_series: id, p_path: path, p_alt: path ? alt || "Event banner" : null, p_focus_x: focusX, p_focus_y: focusY })
+      : supabase.rpc("events_admin_default_banner_save", { p_path: path, p_alt: path ? alt || "Event banner" : null, p_focus_x: focusX, p_focus_y: focusY });
 
   const done = (message: string): FormState => {
     revalidatePath("/home");
@@ -81,9 +81,6 @@ export async function saveHomeBannerAction(_prev: FormState, formData: FormData)
   const file = formData.get("banner");
   const upload = file instanceof File && file.size > 0 ? file : null;
   if (!upload && !current.path) return { status: "error", message: "Choose an image to upload.", fieldErrors: { banner: ["Choose an image to upload."] }, values };
-  if (!alt) {
-    return { status: "error", message: "Describe the image for people using screen readers.", fieldErrors: { alt: ["Describe the image for people using screen readers."] }, values };
-  }
 
   let uploaded: string | null = null;
   if (upload) {

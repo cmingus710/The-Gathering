@@ -130,7 +130,6 @@ export const eventFormSchema = z
         issue("untilDate", "A series can run for up to two years.");
       }
     }
-    if (v.hasCover && !v.coverAlt) issue("coverAlt", "Describe the image for people who can't see it.");
   });
 
 export type EventFormInput = z.input<typeof eventFormSchema>;
@@ -205,6 +204,6 @@ export function toSeriesPayload(v: z.output<typeof eventFormSchema>) {
     month_ordinal: v.recurrence === "monthly" && v.monthlyMode === "ordinal" ? Number(v.monthOrdinal) : null,
     until_date: recurring && v.endMode !== "count" ? v.untilDate : null,
     occurrence_limit: recurring && v.endMode === "count" ? Number(v.occurrenceLimit) : null,
-    cover_alt: v.coverAlt,
+    cover_alt: v.coverAlt || v.title.slice(0, 300),
   };
 }

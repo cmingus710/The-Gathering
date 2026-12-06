@@ -50,10 +50,9 @@ describe("parseAnnouncementForm", () => {
     expect(r.ok).toBe(false);
   });
 
-  it("requires alt text when an image is attached", () => {
+  it("doesn't require alt text when an image is attached", () => {
     const r = parseAnnouncementForm(input(), { timeZone: tz, now, hasImage: true });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error.issues[0].path).toEqual(["imageAlt"]);
+    expect(r.ok).toBe(true);
   });
 
   it("requires a title", () => {

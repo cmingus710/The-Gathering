@@ -172,6 +172,7 @@ export function HomeBannerForm({ scope, id, current, idPrefix = "banner" }: { sc
         maxLength={300}
         defaultValue={state.values?.alt ?? current?.alt ?? ""}
         error={fe.alt}
+        optional
         hint="Describe the photo for people using screen readers."
       />
       <div className="flex flex-wrap gap-2">

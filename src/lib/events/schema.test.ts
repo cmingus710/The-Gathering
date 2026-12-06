@@ -73,9 +73,10 @@ describe("event form", () => {
       weekdays: [],
       hasCover: true,
     });
+    expect(result.error!.issues.map((i) => i.path[0])).not.toContain("coverAlt");
     expect(result.success).toBe(false);
     const fields = new Set(result.error!.issues.map((i) => i.path[0]));
-    for (const f of ["onlineUrl", "endTime", "waitlistEnabled", "weekdays", "untilDate", "coverAlt"]) expect(fields).toContain(f);
+    for (const f of ["onlineUrl", "endTime", "waitlistEnabled", "weekdays", "untilDate"]) expect(fields).toContain(f);
   });
 });
 

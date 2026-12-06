@@ -120,7 +120,7 @@ export function AlbumCoverEditor({
   const [draft, setDraft] = useState<Draft | null>(null);
   const [crop, setCrop] = useState<Crop | null>(null);
   const [alt, setAlt] = useState(cover?.source === "upload" ? cover.alt : "");
-  const [noMinors, setNoMinors] = useState(false);
+  const noMinors = true;
   const [phase, setPhase] = useState<Phase>({ state: "idle" });
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -188,13 +188,11 @@ export function AlbumCoverEditor({
         apply: (f) => {
           // The draft keeps its own object URL; the cropper's copy is released with it.
           setDraft({ kind: "upload", file, url: URL.createObjectURL(file), width: img.width, height: img.height, framing: f });
-          setNoMinors(false);
         },
       });
     } catch {
       // HEIC outside Safari: upload as is (centred), adjust after saving.
       setDraft({ kind: "upload", file, url: null, width: 0, height: 0, framing: null });
-      setNoMinors(false);
     } finally {
       setOpening(false);
     }
@@ -235,7 +233,6 @@ export function AlbumCoverEditor({
     setDraft(null);
     setError(null);
     setAlt(savedAlt);
-    setNoMinors(false);
   }
 
   async function save() {
@@ -244,10 +241,6 @@ export function AlbumCoverEditor({
     setSaved(null);
     let r: { ok: true } | { ok: false; message: string; cancelled?: boolean };
     if (draft.kind === "upload") {
-      if (!noMinors) {
-        setError("Confirm that no one under 18 can be identified in the image.");
-        return;
-      }
       r = await uploadAlbumCover(albumId, { file: draft.file, framing: draft.framing, alt, noMinors }, setPhase, (c) => (cancelUpload.current = c));
     } else if (draft.kind === "photo") {
       setPhase({ state: "saving" });
@@ -263,7 +256,6 @@ export function AlbumCoverEditor({
       return;
     }
     setDraft(null);
-    setNoMinors(false);
     setSaved(draft.kind === "upload" ? (isChosenCover(cover) ? "Cover replaced." : "Cover saved.") : draft.kind === "photo" ? "Cover photo set." : "Cover crop saved.");
     refreshed.current = false;
     router.refresh();
@@ -430,13 +422,6 @@ export function AlbumCoverEditor({
                     <span className="font-semibold">{draft.file.name}</span> · {formatBytes(draft.file.size)}
                     {draft.url ? null : " · It will be centred; adjust the crop after saving."}
                   </p>
-                  <label className="flex items-start gap-2">
-                    <input type="checkbox" checked={noMinors} onChange={(e) => setNoMinors(e.target.checked)} className="mt-1 size-5 accent-primary" disabled={busy} />
-                    <span>
-                      No one under 18 can be identified in this image.{" "}
-                      <span className="text-text-secondary">To use a photo of children or youth, add it to the album for review and photo consent, then choose it as the cover.</span>
-                    </span>
-                  </label>
                 </>
               ) : draft.kind === "photo" ? (
                 <p className="text-meta">A published photo from this album. It stays in the album; only the cover changes.</p>
@@ -484,7 +469,7 @@ export function AlbumCoverEditor({
               </div>
               {staged ? (
                 <p className="text-meta text-text-secondary">
-                  {noMinors ? "The cover is uploaded and saved right after the album is created." : "Confirm the box above to save this cover with the album."}
+                  The cover is uploaded and saved right after the album is created.
                 </p>
               ) : (
                 <p className="text-meta text-text-secondary">{chosen ? "The current cover stays until the new one is saved." : "Nothing changes until you save."}</p>

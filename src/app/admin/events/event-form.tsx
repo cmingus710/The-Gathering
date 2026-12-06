@@ -332,7 +332,7 @@ function EventFormFields({ initial, categories, groups, timezones, published, st
         {cover.controls}
         {cover.dialog}
         {initial.coverUrl ? <CheckboxField name="removeCover" label="Remove the image" checked={removeCover} onChange={(e) => setRemoveCover(e.currentTarget.checked)} /> : null}
-        <TextField label="Image description" name="coverAlt" optional maxLength={300} defaultValue={str("coverAlt")} error={fe.coverAlt} hint="Describe the image for people using screen readers. Required with an image." />
+        <TextField label="Image description" name="coverAlt" optional maxLength={300} defaultValue={str("coverAlt")} error={fe.coverAlt} hint="Describe the image for people using screen readers. Optional." />
       </fieldset>
 
       <SubmitButton pendingText="Saving…">{initial.id ? "Save changes" : "Save as draft"}</SubmitButton>

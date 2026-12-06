@@ -172,20 +172,7 @@ export default async function AlbumAdminPage({ params, searchParams }: PageProps
                     <input type="hidden" name="album" value={a.id} />
                     <input type="hidden" name="photo" value={p.id} />
                     <input type="hidden" name="action" value="approve" />
-                    <fieldset className="space-y-1.5">
-                      <legend className="font-semibold">People under 18</legend>
-                      <label className="flex items-start gap-2">
-                        <input type="radio" name="minors" value="none" required className="mt-1 size-5 accent-primary" />
-                        <span>No one under 18 can be identified</span>
-                      </label>
-                      <label className="flex items-start gap-2">
-                        <input type="radio" name="minors" value="permission_confirmed" className="mt-1 size-5 accent-primary" />
-                        <span>
-                          Shows someone under 18, and they&apos;re linked to their photo consent under Youth &amp; families → Photo consent (approval is refused
-                          until every linked child has member-gallery consent)
-                        </span>
-                      </label>
-                    </fieldset>
+                    <input type="hidden" name="minors" value="none" />
                     <SubmitButton size="sm" pendingText="Approving…">
                       Approve and publish
                     </SubmitButton>

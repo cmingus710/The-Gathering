@@ -40,7 +40,6 @@ export function AlbumForm({
   const [title, setTitle] = useState(v?.title ?? album.title);
   const [staged, setStaged] = useState<StagedCover | null>(null);
   const [coverProgress, setCoverProgress] = useState<string | null>(null);
-  const [blocked, setBlocked] = useState<string | null>(null);
   const router = useRouter();
   const stagedRef = useRef(staged);
   useEffect(() => {
@@ -74,13 +73,6 @@ export function AlbumForm({
       action={action}
       className="space-y-4"
       noValidate
-      onSubmit={(e) => {
-        setBlocked(null);
-        if (staged && !staged.noMinors) {
-          e.preventDefault();
-          setBlocked("Confirm that no one under 18 can be identified in the cover image, or discard the cover.");
-        }
-      }}
     >
       <FormMessage state={state} />
       {album.id ? <input type="hidden" name="id" value={album.id} /> : null}
@@ -150,7 +142,6 @@ export function AlbumForm({
           <p className="text-meta text-text-secondary">Optional. You can also add or change it after creating the album, or choose one of its photos once they&apos;re published.</p>
         </fieldset>
       ) : null}
-      {blocked ? <Alert tone="error" title={blocked} /> : null}
       {coverProgress ? <Alert tone="info" title={coverProgress} /> : null}
       <SubmitButton pendingText="Saving…" disabled={!!coverProgress || (state.status === "success" && !!state.id)}>
         {album.id ? "Save album" : "Create album"}

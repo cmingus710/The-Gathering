@@ -399,7 +399,7 @@ export function GroupDetailsForm({
         </p>
         {image.tooLarge ? <p role="alert" className="text-sm text-danger">That file is over 4 MB. Choose a smaller image.</p> : null}
         {fe.image ? <p role="alert" className="text-sm text-danger">{fe.image[0]}</p> : null}
-        <TextField label="Image description" name="imageAlt" maxLength={300} defaultValue={v?.imageAlt ?? group.image_alt ?? ""} error={fe.imageAlt} hint="Describe the image for people who can't see it." />
+        <TextField label="Image description" name="imageAlt" maxLength={300} defaultValue={v?.imageAlt ?? group.image_alt ?? ""} error={fe.imageAlt} optional hint="Describe the image for people who can't see it." />
         {group.image_path ? <CheckboxField name="removeImage" label="Remove the current image" /> : null}
       </fieldset>
       <SubmitButton pendingText="Saving…">

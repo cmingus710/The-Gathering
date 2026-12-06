@@ -159,18 +159,17 @@ export async function saveGroupAction(_prev: FormState, formData: FormData): Pro
   const oldPath = String(formData.get("currentImage") ?? "") || null;
   let uploaded: string | null = null;
   if (file instanceof File && file.size > 0) {
-    if (!parsed.data.imageAlt) return errorState("Describe the image for people who can't see it.", { fieldErrors: { imageAlt: ["Describe the image."] }, values });
     const processed = await processEventCover(file, groupId);
     if (!processed.ok) return errorState(processed.message, { fieldErrors: { image: [processed.message] }, values });
     const { error: upErr } = await supabase.storage.from("group-images").upload(processed.path, processed.bytes, { contentType: "image/webp", upsert: false });
     if (upErr) return errorState("The image couldn't be uploaded. Nothing was changed.", { values });
     uploaded = processed.path;
     payload.image_path = processed.path;
-    payload.image_alt = parsed.data.imageAlt;
+    payload.image_alt = parsed.data.imageAlt || parsed.data.name;
   } else if (formData.get("removeImage") === "on") {
     payload.image_path = null;
   } else if (oldPath) {
-    payload.image_alt = parsed.data.imageAlt;
+    payload.image_alt = parsed.data.imageAlt || parsed.data.name;
   }
 
   const { error } = await supabase.rpc("community_group_save", { p: payload });

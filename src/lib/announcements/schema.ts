@@ -55,9 +55,6 @@ export function parseAnnouncementForm(
     if (expiresAt && expiresAt <= now && d.intent !== "save_draft") {
       ctx.addIssue({ code: "custom", path: ["expiresAt"], message: "The expiration must be in the future." });
     }
-    if (opts.hasImage && !d.imageAlt) {
-      ctx.addIssue({ code: "custom", path: ["imageAlt"], message: "Describe the image for people using screen readers." });
-    }
   });
 
   const parsed = schema.safeParse(input);
@@ -73,7 +70,7 @@ export function parseAnnouncementForm(
     pinned: d.pinned,
     publish_at: publishAt?.toISOString() ?? null,
     expires_at: expiresAt?.toISOString() ?? null,
-    image_alt: opts.hasImage ? d.imageAlt : null,
+    image_alt: opts.hasImage ? d.imageAlt || d.title : null,
   };
   if (d.intent === "save_draft") write.status = "draft";
   if (d.intent === "schedule") write.status = "scheduled";

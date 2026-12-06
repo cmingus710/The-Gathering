@@ -197,6 +197,7 @@ export function AnnouncementForm({ initial, timeZoneLabel }: { initial: Announce
               <TextField
                 label="Image description"
                 name="imageAlt"
+                optional
                 hint="Describe the image for people who can't see it."
                 value={imageAlt}
                 onChange={(e) => setImageAlt(e.target.value)}
